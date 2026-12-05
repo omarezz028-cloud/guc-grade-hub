@@ -35,6 +35,18 @@ export const linkGucAccount = createServerFn({ method: "POST" })
     }
   });
 
+export const updateGucPassword = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((d: unknown) => z.object({ password: z.string().min(1).max(200) }).parse(d))
+  .handler(async ({ data, context }) => {
+    const { updateGucPassword: savePassword } = await import("@/server/sync.server");
+    try {
+      return { ok: true as const, ...(await savePassword(context.userId, data.password)) };
+    } catch (e) {
+      return { ok: false as const, error: e instanceof Error ? e.message : "Could not update your GUC sign-in" };
+    }
+  });
+
 export const syncNow = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

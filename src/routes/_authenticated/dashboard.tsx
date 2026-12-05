@@ -17,6 +17,7 @@ import {
   linkGucAccount,
   syncNow,
   testWebhooks,
+  updateGucPassword,
   unlinkGucAccount,
 } from "@/lib/guc.functions";
 
@@ -140,8 +141,13 @@ function LinkAccount({ onDone }: { onDone: () => void }) {
 
 function Grades({ data, onChange }: { data: Data; onChange: () => void }) {
   const sync = useServerFn(syncNow);
+  const savePassword = useServerFn(updateGucPassword);
   const unlink = useServerFn(unlinkGucAccount);
   const [busy, setBusy] = useState(false);
+  const [passwordOpen, setPasswordOpen] = useState(false);
+  const [newPassword, setNewPassword] = useState("");
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [passwordBusy, setPasswordBusy] = useState(false);
   const byCourse = useMemo(() => {
     const m = new Map<string, Data["grades"]>();
     for (const g of data.grades) m.set(g.course, [...(m.get(g.course) ?? []), g]);
@@ -162,6 +168,28 @@ function Grades({ data, onChange }: { data: Data; onChange: () => void }) {
     onChange();
   }
 
+  async function submitNewPassword(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPasswordBusy(true);
+    const result = await savePassword({ data: { password: newPassword } }).catch(() => ({
+      ok: false as const,
+      error: "Connection dropped. Please try again.",
+    }));
+    setPasswordBusy(false);
+    setNewPassword("");
+    if (!result.ok) {
+      toast.error(result.error);
+      return;
+    }
+    setPasswordOpen(false);
+    if (result.total === 0) {
+      toast.warning("GUC sign-in updated, but no grade rows were found. Check the portal or try again after grades are published.");
+    } else {
+      toast.success(`GUC sign-in updated. Found ${result.total} grade entries.`);
+    }
+    onChange();
+  }
+
   return (
     <section className="mt-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -178,6 +206,9 @@ function Grades({ data, onChange }: { data: Data; onChange: () => void }) {
           <Button onClick={run} disabled={busy}>
             <RefreshCw className={busy ? "animate-spin" : ""} /> Check now
           </Button>
+          <Button variant="outline" aria-expanded={passwordOpen} onClick={() => setPasswordOpen(!passwordOpen)}>
+            {passwordOpen ? "Cancel update" : "Update GUC password"}
+          </Button>
           <Button
             variant="outline"
             onClick={async () => {
@@ -190,6 +221,41 @@ function Grades({ data, onChange }: { data: Data; onChange: () => void }) {
           </Button>
         </div>
       </div>
+      {passwordOpen && (
+        <form onSubmit={submitNewPassword} className="mt-5 max-w-md ledger-card space-y-4 p-5">
+          <p className="text-sm text-muted-foreground">
+            Enter your new GUC portal password. We’ll verify it before replacing your saved sign-in.
+          </p>
+          <div className="space-y-1.5">
+            <Label htmlFor="updated-guc-password">New GUC password</Label>
+            <div className="relative">
+              <Input
+                id="updated-guc-password"
+                type={showNewPassword ? "text" : "password"}
+                autoComplete="current-password"
+                required
+                className="pr-10"
+                value={newPassword}
+                onChange={(event) => setNewPassword(event.target.value)}
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={showNewPassword ? "Hide password" : "Show password"}
+                title={showNewPassword ? "Hide password" : "Show password"}
+                className="absolute inset-y-0 right-0"
+                onClick={() => setShowNewPassword(!showNewPassword)}
+              >
+                {showNewPassword ? <EyeOff /> : <Eye />}
+              </Button>
+            </div>
+          </div>
+          <Button type="submit" disabled={passwordBusy || !newPassword}>
+            {passwordBusy ? "Checking the portal…" : "Save new password"}
+          </Button>
+        </form>
+      )}
       {byCourse.length === 0 ? (
         <p className="mt-8 ledger-card p-6 text-muted-foreground">GUC returned no grade rows. Check the portal for published grades; if grades are visible there, the portal table format may need an update.</p>
       ) : (

@@ -315,6 +315,33 @@ export async function linkAndSync(userId: string, username: string, password: st
   return { total: result.total, changed: result.changed };
 }
 
+/** Verifies a replacement GUC password before saving it encrypted for future checks. */
+export async function updateGucPassword(userId: string, password: string) {
+  const db = await admin();
+  const { data: account, error: accountError } = await db
+    .from("guc_accounts")
+    .select("guc_username,last_synced_at")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (accountError) throw new Error(accountError.message);
+  if (!account) throw new GucError("No GUC account linked yet.", "unexpected");
+
+  const rows = await fetchGrades(account.guc_username, password);
+  const now = new Date().toISOString();
+  const { error: updateError } = await db
+    .from("guc_accounts")
+    .update({
+      password_cipher: await encryptText(password),
+      last_synced_at: now,
+      last_error: null,
+      updated_at: now,
+    })
+    .eq("user_id", userId);
+  if (updateError) throw new Error(updateError.message);
+
+  return applyGrades(userId, rows, account.last_synced_at !== null);
+}
+
 export async function syncAccount(userId: string) {
   const db = await admin();
   const { data: acc } = await db.from("guc_accounts").select("*").eq("user_id", userId).maybeSingle();
