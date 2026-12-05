@@ -24,6 +24,7 @@ export type Database = {
           name: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -55,6 +56,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           course: string
           fingerprint: string
@@ -87,6 +89,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           guc_username: string
@@ -118,6 +121,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           connected_at?: string
           enabled?: boolean
@@ -150,6 +154,7 @@ export type Database = {
           sent_at: string | null
           sent_grade: string | null
         }
+        ComputedFields: never
         Insert: {
           connection_id: string
           course: string
@@ -188,6 +193,7 @@ export type Database = {
           sent_grade: string | null
           webhook_id: string
         }
+        ComputedFields: never
         Insert: {
           course: string
           item: string
@@ -226,6 +232,7 @@ export type Database = {
           url: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
